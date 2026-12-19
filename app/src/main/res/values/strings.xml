@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lean Music</string>
+
+    <!-- Neutral fallbacks for files with missing metadata -->
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_title">Untitled</string>
+
+    <!-- First-launch permission rationale -->
+    <string name="permission_rationale_title">Your music stays on your device</string>
+    <string name="permission_rationale_body">Lean Music reads the audio files stored on your phone to build your offline library. Nothing is ever uploaded — the app has no internet access at all.</string>
+    <string name="permission_rationale_action">Choose music files</string>
+
+    <!-- Permission denied state -->
+    <string name="permission_denied_title">Music access is off</string>
+    <string name="permission_denied_body">Lean Music needs the “Audio and music” permission to list and play your files. You can grant it again with one tap.</string>
+    <string name="permission_denied_action">Grant access</string>
+
+    <!-- Library states -->
+    <string name="scanning">Searching for music…</string>
+    <string name="empty_title">No music found</string>
+    <string name="empty_body">Put audio files into your Music folder — internal storage or SD card — and they will show up here automatically.</string>
+    <string name="empty_action">Scan again</string>
+    <string name="error_title">Couldn’t read your music</string>
+    <string name="error_body">Something went wrong while scanning the device for audio files.</string>
+    <string name="error_permission_revoked">Music access was revoked. Grant it again to continue.</string>
+    <string name="error_unplayable">This file can’t be played — it may have been moved or deleted.</string>
+    <string name="retry">Retry</string>
+
+    <!-- Playback controls -->
+    <string name="control_play">Play</string>
+    <string name="control_pause">Pause</string>
+    <string name="control_previous">Previous track</string>
+    <string name="control_next">Next track</string>
+</resources>
