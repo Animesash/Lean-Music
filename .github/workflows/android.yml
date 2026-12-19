@@ -86,6 +86,8 @@ jobs:
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # This job has no checkout, so tell gh which repository to target.
+          GH_REPO: ${{ github.repository }}
         run: |
           APK="$(find dist -path '*release*' -name '*.apk' | head -n 1)"
           if [ -z "$APK" ]; then
