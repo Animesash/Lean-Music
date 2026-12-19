@@ -12,17 +12,18 @@ android {
         applicationId = "com.leanmusic.app"
         minSdk = 26
         targetSdk = 35
-        // CI overrides these from the git tag (see .github/workflows/android.yml).
-        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (findProperty("appVersionName") as String?) ?: "1.0.0"
+        // Defaults live in gradle.properties (appVersionName / appVersionCode);
+        // CI overrides versionName from the git tag for releases.
+        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 10001
+        versionName = (findProperty("appVersionName") as String?) ?: "0.1.0-alpha"
     }
 
     signingConfigs {
-        // Optional release keystore supplied by GitHub Secrets in CI via the
-        // LEAN_MUSIC_STORE_FILE / LEAN_MUSIC_STORE_PASSWORD / LEAN_MUSIC_KEY_ALIAS /
-        // LEAN_MUSIC_KEY_PASSWORD environment variables. When they are absent the
-        // release build falls back to the debug key so the APK stays installable.
-        // No credentials are ever stored in the repository.
+        // Release identity for ALL releases: one keystore + one alias, values
+        // come from GitHub Secrets via CI environment variables (see README).
+        // Nothing is stored in the repository. When the variables are absent
+        // the release build is produced UNSIGNED — it is never signed with
+        // the debug key.
         val storePath = System.getenv("LEAN_MUSIC_STORE_FILE")
         if (!storePath.isNullOrEmpty()) {
             create("release") {
@@ -36,10 +37,16 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Shrink + obfuscate to keep the distributed APK small; R8 rules
+            // for Compose/Media3 ship inside their AARs (consumer rules).
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // null when the keystore env vars are missing → unsigned output.
+            signingConfig = signingConfigs.findByName("release")
         }
+        // debug keeps its defaults (debuggable, debug signing) — used for
+        // local development and for CI branch builds.
     }
 
     compileOptions {
@@ -58,12 +65,10 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    // AndroidViewModel / viewModelScope used by LeanMusicViewModel.
+    implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
     implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.media3:media3-exoplayer:1.4.1")
     implementation("androidx.media3:media3-session:1.4.1")
-    debugImplementation("androidx.compose.ui:ui-tooling")
 }

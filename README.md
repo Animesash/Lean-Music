@@ -32,10 +32,11 @@
 |---|---|
 | `applicationId` | `com.leanmusic.app` |
 | `minSdk` / `targetSdk` / `compileSdk` | 26 / 35 / 35 |
+| Текущая версия | `versionName 0.1.0-alpha`, `versionCode 10001` (в `gradle.properties`) |
 | Язык / UI | Kotlin 2.0.21, Jetpack Compose + Material 3 |
 | Сборка | Gradle 8.9 (wrapper), AGP 8.7.2, JDK 17 |
 | Библиотеки | Compose BOM 2024.09.00, Media3 1.4.1 |
-| Версия | `versionName 1.0.0` / `versionCode 1` (CI подставляет из git-тега) |
+| Release | R8 minify + resource shrinking, подпись release-keystore (см. ниже) |
 
 ## Разрешения и зачем они нужны
 
@@ -52,13 +53,15 @@
 поставщик SDK). Из корня репозитория:
 
 ```bash
-# APK для отладки (подписан debug-ключом, ставится на любое устройство)
+# APK для отладки (debug-подпись, ставится на любое устройство)
 ./gradlew assembleDebug
 # Результат: app/build/outputs/apk/debug/app-debug.apk
 
-# Релизный APK (без minify; подпись — release-keystore, если задан, иначе debug)
+# Release-вариант с R8/minify. Локально БЕЗ переменных окружения подписи
+# получается НЕПОДПИСАННЫЙ APK (проверка конфигурации/размера); подписанный
+# release собирается только в CI при наличии секретов подписи.
 ./gradlew assembleRelease
-# Результат: app/build/outputs/apk/release/app-release.apk
+# Результат: app/build/outputs/apk/release/app-release-unsigned.apk
 
 # Установка на подключённое устройство
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -69,57 +72,107 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Сборка в GitHub Actions
 
-Workflow [`.github/workflows/android.yml`](.github/workflows/android.yml)
-запускается на каждый push/PR и:
+Workflow [`.github/workflows/android.yml`](.github/workflows/android.yml):
 
 1. Ставит JDK 17 (Temurin) на GitHub-раннере.
-2. Собирает `assembleRelease` и `assembleDebug` через Gradle wrapper
-   (версия берётся из тега `v*`, например `v1.2.0` → `versionName 1.2.0`).
-3. Кладёт оба APK в артефакт раннера **`lean-music-apks`**
-   (Actions → выбранной сборки → Artifacts).
+2. **Push/PR в ветку** — собирает `assembleDebug` и `assembleRelease`
+   (release без секретов — **неподписанный**, это проверка R8/размера;
+   артефакт `lean-music-apks`). Debug-сборка всегда работает, секреты не
+   нужны.
+3. **Тег `v*`** — дополнительно проверяет наличие всех четырёх секретов
+   подписи: если их нет, запуск **завершается явной ошибкой** с перечнем
+   недостающих секретов (debug-подпись вместо release **не подставляется**).
+   При наличии секретов собирает подписанные `assembleRelease` +
+   `bundleRelease` (AAB).
+4. Размеры всех артефактов публикуются в annotations запуска
+   (Actions → сборка → Artifacts/Annotations).
+5. После успешной сборки тега job `release` публикует GitHub Release
+   с APK и AAB.
 
 Запуск вручную: вкладка **Actions → Build and Release → Run workflow**.
 
-## Создание релиза (GitHub Releases)
+## Версия и выпуск обновлений
 
-Релиз создаётся автоматически при пуше тега:
+- `versionName` и `versionCode` хранятся в **`gradle.properties`**
+  (`appVersionName`, `appVersionCode`) — это единственный источник истины
+  для локальных и веточных сборок; при выпуске тега `versionName`
+  берётся из имени тега (`v0.1.0-alpha` → `0.1.0-alpha`), а `versionCode` —
+  всегда из `gradle.properties` закоммиченного в тег коммита.
+- **Перед каждым релизом увеличивайте `appVersionCode`** (целое число,
+  строго больше предыдущего). Опубликованный релиз `v1.0.0` имел
+  `versionCode 10000`, текущая заготовка — `10001`; перед публикацией
+  сверьте это с уже опубликованными сборками (GitHub Releases → APK).
+- Android принимает обновление поверх установленной версии только при
+  одновременном совпадении: тот же `applicationId`, тот же ключ подписи и
+  **больший** `versionCode`. Поэтому: не меняйте package name, всегда
+  подписывайте всеми релизами один и тот же keystore и не пропускайте
+  номера `versionCode`.
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+## Подпись release-сборок
 
-После успешной сборки job `release` публикует релиз `v1.0.0` с APK
-`Lean-Music-v1.0.0.apk` (через `gh release create`, заметки генерируются
-автоматически). Повторный запуск того же тега обновляет ассет (`--clobber`).
+Все релизы подписываются **одним и тем же** release-keystore и одним alias —
+это идентичность приложения для обновлений. Ключи и пароли в репозитории
+запрещены (`.gitignore` покрывает `*.jks`, `*.keystore`, `*.p12`, `*.pem`,
+`keystore.properties`); в Git хранится только base64-секрет keystore в
+GitHub Secrets.
 
-### Подпись релизного APK (опционально)
+### Требуемые GitHub Secrets
 
-По умолчанию релизный APK подписывается **debug-ключом** раннера — он
-устанавливается на устройство, но не предназначен для Play Store. Ограничение
-зафиксировано здесь намеренно: в репозитории нет и не должно быть никаких
-ключей и паролей.
-
-Чтобы подписывать своим ключом, добавьте в **Settings → Secrets and
-variables → Actions** репозитория четыре секрета:
+Добавляются один раз: **Settings → Secrets and variables → Actions** вашего
+репозитория.
 
 | Секрет | Содержимое |
 |---|---|
-| `LEAN_MUSIC_KEYSTORE_B64` | base64-строка вашего `.jks` |
+| `LEAN_MUSIC_KEYSTORE_B64` | base64-кодировка файла keystore (одна строка) |
 | `LEAN_MUSIC_STORE_PASSWORD` | пароль keystore |
-| `LEAN_MUSIC_KEY_ALIAS` | alias ключа |
+| `LEAN_MUSIC_KEY_ALIAS` | alias ключа (один alias на все релизы) |
 | `LEAN_MUSIC_KEY_PASSWORD` | пароль ключа |
 
-Создание keystore:
+### Однократное создание keystore (делает владелец репозитория)
 
 ```bash
 keytool -genkeypair -v -keystore lean-music.jks -keyalg RSA \
   -keysize 2048 -validity 10000 -alias lean-music
-# Linux:  base64 -w0 lean-music.jks
-# macOS:  base64 -i lean-music.jks
+# base64 для секрета (одна строка):
+#   Linux: base64 -w0 lean-music.jks
+#   macOS: base64 -i lean-music.jks
 ```
 
-Workflow подхватит секреты автоматически при следующей сборке тега.
+**Резервное хранение (обязательно):** сохраните `lean-music.jks` и пароли в
+надёжном месте вне Git (менеджер паролей, офлайн-копия). Потеря keystore
+означает, что **вы больше не сможете выпускать обновления** для уже
+установленных пользователей — новый ключ создавать нельзя, пока вы не
+решите сменить идентичность приложения. Один и тот же keystore используется
+для всех будущих релизов; workflow только декодирует его во временную папку
+раннера и не пишет секреты в логи.
+
+## Создание релиза (GitHub Releases)
+
+1. Убедитесь, что все четыре Secrets из раздела «Подпись» добавлены.
+2. Увеличьте `appVersionCode` в `gradle.properties` (и при желании
+   обновите `appVersionName`).
+3. Запушьте изменения и дождитесь зелёной сборки ветки.
+4. Поставьте и запушьте тег:
+
+```bash
+git tag v0.1.0-alpha
+git push origin v0.1.0-alpha
+```
+
+5. Если секреты не настроены — запуск упадёт с понятной ошибкой, перечисляющей
+   недостающие секреты (релиз не публикуется). При успехе публикуется релиз
+   `v0.1.0-alpha` с ассетами:
+   - `Lean-Music-v0.1.0-alpha.apk` — подписан, для прямой установки;
+   - `Lean-Music-v0.1.0-alpha.aab` — Android App Bundle для Play Console.
+
+Повторный запуск того же тега обновляет ассеты (`--clobber`).
+
+## Размеры артефактов
+
+См. раздел «Отчёт по сборке» в выпускаемом отчёте/аннотациях Actions:
+workflow публикует точные размеры каждого APK/AAB в annotations запуска.
+Для сравнения: релиз `v1.0.0` (до оптимизации, без R8) —
+`Lean-Music-v1.0.0.apk` = **9 249 001 байт**.
 
 ## Структура проекта
 

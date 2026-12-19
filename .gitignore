@@ -10,6 +10,14 @@ captures/
 .externalNativeBuild/
 .cxx/
 
+# Signing material — never commit keystores, keys or passwords.
+# The release keystore lives only in GitHub Secrets (base64) and offline backup.
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+
 # OS / misc
 .DS_Store
 *.log

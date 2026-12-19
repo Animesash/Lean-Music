@@ -11,6 +11,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
+env:
+  # Fallback versionName for non-tag builds; releases take it from the tag.
+  DEFAULT_VERSION_NAME: 0.1.0-alpha
+
 jobs:
   build:
     name: Build APK
@@ -25,48 +29,77 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configure optional release signing
-        # If the LEAN_MUSIC_* secrets are configured they are used to sign the
-        # release APK; otherwise it falls back to the debug key (still installable).
-        # Secrets are only read from GitHub Secrets — nothing is stored in the repo.
+      # A release tag must be signed with the project keystore. Without the
+      # secrets we fail fast with a clear message instead of substituting the
+      # debug key. Branch/PR builds do not need any secrets.
+      - name: Require release signing secrets (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           KEYSTORE_B64: ${{ secrets.LEAN_MUSIC_KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.LEAN_MUSIC_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.LEAN_MUSIC_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.LEAN_MUSIC_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lean-music-release.jks"
-            echo "LEAN_MUSIC_STORE_FILE=$RUNNER_TEMP/lean-music-release.jks" >> "$GITHUB_ENV"
-            echo "LEAN_MUSIC_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "LEAN_MUSIC_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "LEAN_MUSIC_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "Release keystore loaded from GitHub Secrets."
-          else
-            echo "No signing secrets found - the release APK will be signed with the debug key."
+          missing=""
+          [ -z "$KEYSTORE_B64" ] && missing="$missing LEAN_MUSIC_KEYSTORE_B64"
+          [ -z "$STORE_PASSWORD" ] && missing="$missing LEAN_MUSIC_STORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && missing="$missing LEAN_MUSIC_KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && missing="$missing LEAN_MUSIC_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Release signing is not configured. Missing GitHub Secrets:$missing. Add them under Settings -> Secrets and variables -> Actions (README section «Подпись release-сборок»). Branch builds keep working; release tags cannot be published without them."
+            exit 1
           fi
+          echo "All four signing secrets are present."
 
-      - name: Build release and debug APKs
+      - name: Decode release keystore (tags only)
+        id: keystore
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_B64: ${{ secrets.LEAN_MUSIC_KEYSTORE_B64 }}
         run: |
-          VERSION_NAME="1.0.0"
-          VERSION_CODE="1"
+          # Decoded to the runner's temp dir only; never echoed to the log.
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lean-music-release.jks"
+          echo "path=$RUNNER_TEMP/lean-music-release.jks" >> "$GITHUB_OUTPUT"
+
+      - name: Build debug, release (and bundle on tags)
+        env:
+          # Present only on tags with configured secrets → signed outputs.
+          # Absent elsewhere → release APK is built unsigned (R8 still checked).
+          LEAN_MUSIC_STORE_FILE: ${{ steps.keystore.outputs.path }}
+          LEAN_MUSIC_STORE_PASSWORD: ${{ secrets.LEAN_MUSIC_STORE_PASSWORD }}
+          LEAN_MUSIC_KEY_ALIAS: ${{ secrets.LEAN_MUSIC_KEY_ALIAS }}
+          LEAN_MUSIC_KEY_PASSWORD: ${{ secrets.LEAN_MUSIC_KEY_PASSWORD }}
+        run: |
+          VERSION_NAME="$DEFAULT_VERSION_NAME"
+          TASKS="assembleDebug assembleRelease"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION_NAME="${GITHUB_REF_NAME#v}"
-            IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NAME"
-            VERSION_CODE=$(( ${MAJOR:-0} * 10000 + ${MINOR:-0} * 100 + ${PATCH:-0} ))
+            TASKS="$TASKS bundleRelease"
           fi
-          echo "Building version $VERSION_NAME (code $VERSION_CODE)"
-          ./gradlew assembleRelease assembleDebug --stacktrace \
-            -PappVersionName="$VERSION_NAME" \
-            -PappVersionCode="$VERSION_CODE"
+          echo "Building versionName=$VERSION_NAME; versionCode comes from gradle.properties"
+          ./gradlew $TASKS --stacktrace -PappVersionName="$VERSION_NAME"
+
+      - name: Report artifact sizes
+        run: |
+          for f in app/build/outputs/apk/release/*.apk app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab; do
+            [ -f "$f" ] || continue
+            bytes=$(stat -c%s "$f")
+            echo "::notice title=Artifact size::$(basename "$f") = $bytes bytes"
+          done
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: lean-music-apks
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+
+      - name: Upload App Bundle (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-music-bundle
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
   release:
@@ -77,10 +110,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download APK artifacts
+      - name: Download APK and bundle artifacts
         uses: actions/download-artifact@v4
         with:
-          name: lean-music-apks
           path: dist
 
       - name: Create or update GitHub Release
@@ -90,17 +122,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           APK="$(find dist -path '*release*' -name '*.apk' | head -n 1)"
-          if [ -z "$APK" ]; then
-            echo "Release APK not found" >&2
+          AAB="$(find dist -name '*.aab' | head -n 1)"
+          if [ -z "$APK" ] || [ -z "$AAB" ]; then
+            echo "::error::Signed release artifacts not found (apk=$APK, aab=$AAB)"
             exit 1
           fi
-          ASSET="Lean-Music-${GITHUB_REF_NAME}.apk"
-          cp "$APK" "$ASSET"
+          APK_ASSET="Lean-Music-${GITHUB_REF_NAME}.apk"
+          AAB_ASSET="Lean-Music-${GITHUB_REF_NAME}.aab"
+          cp "$APK" "$APK_ASSET"
+          cp "$AAB" "$AAB_ASSET"
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$ASSET" --clobber
+            gh release upload "$GITHUB_REF_NAME" "$APK_ASSET" "$AAB_ASSET" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$ASSET" \
+            gh release create "$GITHUB_REF_NAME" "$APK_ASSET" "$AAB_ASSET" \
               --title "Lean Music $GITHUB_REF_NAME" \
               --generate-notes
           fi
-          echo "Published $ASSET to release $GITHUB_REF_NAME"
+          echo "Published $APK_ASSET and $AAB_ASSET to release $GITHUB_REF_NAME"
