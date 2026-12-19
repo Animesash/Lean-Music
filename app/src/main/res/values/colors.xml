@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Adaptive launcher icon background (calm slate blue). -->
-    <color name="ic_launcher_background">#274060</color>
+    <!-- Adaptive launcher icon background colour, from lean-music-icon-pack
+         (#3C475B, dark blue-grey). Used by mipmap-anydpi-v26/v33 XMLs. -->
+    <color name="ic_launcher_background">#3C475B</color>
 </resources>

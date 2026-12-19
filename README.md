@@ -47,6 +47,27 @@
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Фоновое воспроизведение в mediaPlayback-сервисе Media3. |
 | `INTERNET` | **Не запрашивается** — приложение намеренно офлайн. |
 
+## Иконка приложения
+
+Источник — архив [`lean-music-icon-pack.zip`](lean-music-icon-pack.zip) в
+репозитории (не изменяется). Архив содержал **мокапы** (икона на размытом
+фоне), поэтому из него извлечён чистый знак «двойная нота» и сгенерированы
+итоговые ресурсы:
+
+- **adaptive icon**: `mipmap-anydpi-v26/` (Android 8–12) и
+  `mipmap-anydpi-v33/` (Android 13+ — добавлен слой `<monochrome>` для
+  тематических иконок; на API 26–32 этот тег намеренно не используется);
+- **плотности mdpi–xxxhdpi**: `ic_launcher.png` (48–192),
+  `ic_launcher_round.png`, `ic_launcher_foreground.png` (108–432 px,
+  прозрачный фон, нота внутри safe zone 66 dp — без обрезки и лишних
+  отступов);
+- **цвет фона** `#3C475B` — `values/colors.xml → ic_launcher_background`;
+  фон однородный, поэтому иконка одинаково читается на светлой и тёмной
+  оболочках лаунчера;
+- `playstore/icon_512.png` — исправленный full-bleed значок 512×512 для
+  Play Console (в архиве лежит мокап 1024×1024 с фотофоном — для Play он
+  не подходит).
+
 ## Локальная сборка
 
 Требования: **JDK 17** и **Android SDK** (Android Studio подходит как
@@ -200,5 +221,6 @@ app/src/main/java/com/leanmusic/app/
 │   ├── MiniPlayer.kt          # нижняя панель с транспортными кнопками
 │   ├── PermissionScreens.kt   # обоснование доступа и экран отказа
 │   └── theme/                 # Material 3 (спокойная палитра, скругления)
-└── res/                       # строки (en/ru), тема, вектор-иконки
+└── res/                       # строки (en/ru), тема, UI-векторы,
+                               # launcher-иконки (adaptive v26/v33 + плотности)
 ```
