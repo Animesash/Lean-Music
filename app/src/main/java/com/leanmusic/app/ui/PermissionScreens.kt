@@ -56,12 +56,18 @@ private fun PermissionScaffold(
     actionLabel: String,
     onAction: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 32.dp),
-        contentAlignment = Alignment.Center,
+    // Explicit theme background: without it the screen showed the window's
+    // light underlay and became unreadable in dark mode.
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -109,6 +115,7 @@ private fun PermissionScaffold(
             ) {
                 Text(actionLabel, style = MaterialTheme.typography.labelLarge)
             }
+        }
         }
     }
 }

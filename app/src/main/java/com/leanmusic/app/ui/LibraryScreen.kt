@@ -26,8 +26,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,10 +43,10 @@ import com.leanmusic.app.data.Track
 import java.util.Locale
 
 /**
- * Main screen: top bar, library (scanning / empty / error / list states) and
- * the mini player docked at the bottom whenever a track is loaded.
+ * Main screen: library (scanning / empty / error / list states) and the mini
+ * player docked at the bottom whenever a track is loaded. There is no top app
+ * bar — the list starts directly below the status bar insets.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(viewModel: LeanMusicViewModel) {
     val library by viewModel.library.collectAsState()
@@ -64,15 +62,8 @@ fun LibraryScreen(viewModel: LeanMusicViewModel) {
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            )
-        },
+        // No top app bar: the list starts right below the status bar
+        // (Scaffold pads content with contentWindowInsets.top).
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             currentTrack?.let { track ->
