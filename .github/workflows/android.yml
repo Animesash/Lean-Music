@@ -78,9 +78,13 @@ jobs:
           echo "Building versionName=$VERSION_NAME; versionCode comes from gradle.properties"
           set -o pipefail
           if ! ./gradlew $TASKS --stacktrace -PappVersionName="$VERSION_NAME" 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
-            # Mirror the failure into run annotations so the cause is visible
+            # Mirror the failure cause into run annotations so it is visible
             # via the Actions API even when raw logs are not downloadable.
-            tail -n 80 "$RUNNER_TEMP/gradle.log" | grep -v '^[[:space:]]*$' | tail -n 25 |
+            {
+              grep -A12 "What went wrong" "$RUNNER_TEMP/gradle.log" || true
+              grep -i -E "FAILURE:|Caused by:|error:|FAILED|keystore|password|alias|signing" "$RUNNER_TEMP/gradle.log" || true
+              tail -n 8 "$RUNNER_TEMP/gradle.log"
+            } | sed 's/^[0-9]*[-:]//' | awk 'NF && !seen[$0]++' | head -n 35 |
             while IFS= read -r line; do
               line="${line//%/%25}"
               echo "::error title=Gradle build failed::${line}"
