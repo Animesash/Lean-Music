@@ -76,7 +76,17 @@ jobs:
             TASKS="$TASKS bundleRelease"
           fi
           echo "Building versionName=$VERSION_NAME; versionCode comes from gradle.properties"
-          ./gradlew $TASKS --stacktrace -PappVersionName="$VERSION_NAME"
+          set -o pipefail
+          if ! ./gradlew $TASKS --stacktrace -PappVersionName="$VERSION_NAME" 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+            # Mirror the failure into run annotations so the cause is visible
+            # via the Actions API even when raw logs are not downloadable.
+            tail -n 80 "$RUNNER_TEMP/gradle.log" | grep -v '^[[:space:]]*$' | tail -n 25 |
+            while IFS= read -r line; do
+              line="${line//%/%25}"
+              echo "::error title=Gradle build failed::${line}"
+            done
+            exit 1
+          fi
 
       - name: Report artifact sizes
         run: |
