@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
@@ -112,13 +113,13 @@ private fun WelcomeStep(onContinue: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Existing launcher icon — no new artwork, no network assets.
+                // Existing round launcher icon — the note-in-a-circle mark.
                 Image(
-                    painter = painterResource(R.mipmap.ic_launcher),
+                    painter = painterResource(R.mipmap.ic_launcher_round),
                     contentDescription = null, // decorative: caption names it
                     modifier = Modifier
                         .size(96.dp)
-                        .clip(RoundedCornerShape(24.dp)),
+                        .clip(CircleShape),
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -158,6 +159,21 @@ private fun PermissionStep(
         paragraphs = listOf(stringResource(R.string.onboarding_permission_body)),
         hint = hint,
         actionsArrangement = Arrangement.SpaceBetween,
+        header = {
+            // Decorative "audio files" icon (note in a folder): the title and
+            // body below explain the screen, so it stays out of a11y tree.
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_folder_music),
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        },
     ) {
         SquareIconButton(
             onClick = onBack,
