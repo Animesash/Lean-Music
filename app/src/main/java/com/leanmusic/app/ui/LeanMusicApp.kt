@@ -22,13 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 
 /**
- * Root of the UI: routes between the permission flow (checking → rationale →
- * denied → granted) and the music library.
+ * Root of the UI. First launch shows the two onboarding screens (welcome →
+ * audio-permission explanation) until the permission is granted; afterwards
+ * the app routes between the permission states and the music library.
  */
 @Composable
 fun LeanMusicApp(viewModel: LeanMusicViewModel) {
     val context = LocalContext.current
     val permissionState by viewModel.permissionState.collectAsState()
+    val onboardingDone by viewModel.onboardingCompleted.collectAsState()
 
     val audioPermission =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -52,33 +54,52 @@ fun LeanMusicApp(viewModel: LeanMusicViewModel) {
         }
     }
 
-    when (permissionState) {
-        PermissionUiState.Checking -> CheckingScreen()
+    when {
+        // Granted covers: first grant inside onboarding, returning users and
+        // re-grants from system Settings — the library opens immediately.
+        permissionState == PermissionUiState.Granted -> LibraryScreen(viewModel)
 
-        PermissionUiState.Rationale -> PermissionRationaleScreen(
-            onContinue = {
-                viewModel.onRationaleAccepted()
-                audioLauncher.launch(audioPermission)
-            }
+        // DataStore flag still loading: brief neutral screen (no white flash).
+        onboardingDone == null -> CheckingScreen()
+
+        // First launch (or the permission was never granted): two onboarding
+        // screens; the system dialog starts only from the step-2 button.
+        onboardingDone == false -> OnboardingFlow(
+            permissionState = permissionState,
+            onRequestPermission = { audioLauncher.launch(audioPermission) },
+            onOpenSettings = { context.startActivity(appSettingsIntent(context)) },
         )
 
-        PermissionUiState.Denied -> PermissionDeniedScreen(
-            onRetry = {
-                val activity = context as? Activity
-                val canAskAgain = activity
-                    ?.shouldShowRequestPermissionRationale(audioPermission)
-                    ?: true
-                if (canAskAgain) {
+        // Onboarding finished earlier but the permission is missing now
+        // (revoked in Settings): the existing retry screen.
+        else -> when (permissionState) {
+            PermissionUiState.Checking -> CheckingScreen()
+
+            PermissionUiState.Rationale -> PermissionRationaleScreen(
+                onContinue = {
+                    viewModel.onRationaleAccepted()
                     audioLauncher.launch(audioPermission)
-                } else {
-                    // Permanently denied: the system dialog will no longer appear,
-                    // so send the user straight to this app's settings page.
-                    context.startActivity(appSettingsIntent(context))
                 }
-            }
-        )
+            )
 
-        PermissionUiState.Granted -> LibraryScreen(viewModel)
+            PermissionUiState.Denied -> PermissionDeniedScreen(
+                onRetry = {
+                    val activity = context as? Activity
+                    val canAskAgain = activity
+                        ?.shouldShowRequestPermissionRationale(audioPermission)
+                        ?: true
+                    if (canAskAgain) {
+                        audioLauncher.launch(audioPermission)
+                    } else {
+                        // Permanently denied: the system dialog will no longer
+                        // appear, so open this app's settings page.
+                        context.startActivity(appSettingsIntent(context))
+                    }
+                }
+            )
+
+            PermissionUiState.Granted -> LibraryScreen(viewModel)
+        }
     }
 }
 

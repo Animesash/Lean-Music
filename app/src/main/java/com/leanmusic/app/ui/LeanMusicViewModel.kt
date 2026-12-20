@@ -19,6 +19,7 @@ import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.leanmusic.app.R
 import com.leanmusic.app.data.MusicRepository
+import com.leanmusic.app.data.OnboardingPreferences
 import com.leanmusic.app.data.Track
 import com.leanmusic.app.data.toMediaItem
 import com.leanmusic.app.playback.MusicService
@@ -65,9 +66,14 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
 
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val repository = MusicRepository(application)
+    private val onboarding = OnboardingPreferences(application)
 
     private val _permissionState = MutableStateFlow(PermissionUiState.Checking)
     val permissionState: StateFlow<PermissionUiState> = _permissionState.asStateFlow()
+
+    /** null until the local onboarding flag is read, then false (show) / true (skip). */
+    private val _onboardingCompleted = MutableStateFlow<Boolean?>(null)
+    val onboardingCompleted: StateFlow<Boolean?> = _onboardingCompleted.asStateFlow()
 
     private val _library = MutableStateFlow<LibraryUiState>(LibraryUiState.Idle)
     val library: StateFlow<LibraryUiState> = _library.asStateFlow()
@@ -91,6 +97,13 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
     init {
         connectController()
         refreshPermissionState()
+        viewModelScope.launch {
+            val done = onboarding.isCompleted()
+            // Do not clobber a completion written concurrently by onGranted().
+            if (_onboardingCompleted.value == null) {
+                _onboardingCompleted.value = done
+            }
+        }
     }
 
     // ---------------------------------------------------------------- permission
@@ -109,8 +122,7 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
     /** Decides between the first-launch rationale and the denied/retry screen. */
     private fun refreshPermissionState() {
         if (hasAudioPermission()) {
-            _permissionState.value = PermissionUiState.Granted
-            loadLibrary()
+            onGranted()
         } else {
             _permissionState.value =
                 if (prefs.getBoolean(KEY_RATIONALE_SEEN, false)) {
@@ -119,6 +131,21 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
                     PermissionUiState.Rationale
                 }
         }
+    }
+
+    /**
+     * Single path for "audio permission granted": switch to the library,
+     * remember that the rationale (onboarding screen 2) was shown, and persist
+     * onboarding completion so it never appears again.
+     */
+    private fun onGranted() {
+        _permissionState.value = PermissionUiState.Granted
+        prefs.edit().putBoolean(KEY_RATIONALE_SEEN, true).apply()
+        viewModelScope.launch {
+            onboarding.setCompleted()
+            _onboardingCompleted.value = true
+        }
+        loadLibrary()
     }
 
     /** Called from the rationale screen when the user agrees to continue. */
@@ -130,8 +157,7 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
     fun onAudioPermissionResult(granted: Boolean) {
         if (granted) {
             if (_permissionState.value != PermissionUiState.Granted) {
-                _permissionState.value = PermissionUiState.Granted
-                loadLibrary()
+                onGranted()
             }
         } else {
             _permissionState.value = PermissionUiState.Denied
@@ -146,8 +172,7 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
         when {
             hasAudioPermission() -> {
                 if (_permissionState.value != PermissionUiState.Granted) {
-                    _permissionState.value = PermissionUiState.Granted
-                    loadLibrary()
+                    onGranted()
                 }
             }
             _permissionState.value == PermissionUiState.Granted -> {

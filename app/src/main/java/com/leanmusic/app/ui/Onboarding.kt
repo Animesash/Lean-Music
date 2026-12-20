@@ -1,0 +1,246 @@
+package com.leanmusic.app.ui
+
+import android.Manifest
+import android.app.Activity
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.leanmusic.app.R
+
+/**
+ * First-launch onboarding: screen 1 (welcome) → screen 2 (audio permission
+ * explanation). The system permission dialog is launched only from the
+ * forward button on screen 2, never automatically.
+ *
+ * Completion is persisted outside this composable (see OnboardingPreferences);
+ * the parent stops showing onboarding once the permission is granted.
+ */
+@Composable
+fun OnboardingFlow(
+    permissionState: PermissionUiState,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    // 1 = welcome, 2 = permission explanation; survives rotation.
+    var step by rememberSaveable { mutableStateOf(1) }
+
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val audioPermission =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+    // System back on step 2 returns to the welcome screen instead of exiting.
+    BackHandler(enabled = step == 2) { step = 1 }
+
+    when (step) {
+        1 -> WelcomeStep(onContinue = { step = 2 })
+
+        2 -> PermissionStep(
+            permissionState = permissionState,
+            // Denied + !shouldShowRationale means the system will not show
+            // the dialog again: forward then opens the app settings page.
+            permanentlyDenied = permissionState == PermissionUiState.Denied &&
+                activity?.shouldShowRequestPermissionRationale(audioPermission) == false,
+            onBack = { step = 1 },
+            onForward = {
+                val canAskAgain = activity
+                    ?.shouldShowRequestPermissionRationale(audioPermission)
+                    ?: true
+                if (permissionState == PermissionUiState.Denied && !canAskAgain) {
+                    onOpenSettings()
+                } else {
+                    onRequestPermission()
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun WelcomeStep(onContinue: () -> Unit) {
+    OnboardingScaffold(
+        title = stringResource(R.string.onboarding_welcome_title),
+        paragraphs = listOf(
+            stringResource(R.string.onboarding_welcome_p1),
+            stringResource(R.string.onboarding_welcome_p2),
+        ),
+        hint = null,
+        actionsArrangement = Arrangement.End,
+    ) {
+        SquareIconButton(
+            onClick = onContinue,
+            icon = R.drawable.ic_arrow_forward,
+            contentDescription = stringResource(R.string.onboarding_continue),
+            tonal = false,
+        )
+    }
+}
+
+@Composable
+private fun PermissionStep(
+    permissionState: PermissionUiState,
+    permanentlyDenied: Boolean,
+    onBack: () -> Unit,
+    onForward: () -> Unit,
+) {
+    val hint = when {
+        permissionState != PermissionUiState.Denied -> null
+        permanentlyDenied -> stringResource(R.string.onboarding_denied_settings_hint)
+        else -> stringResource(R.string.onboarding_denied_hint)
+    }
+
+    OnboardingScaffold(
+        title = stringResource(R.string.onboarding_permission_title),
+        paragraphs = listOf(stringResource(R.string.onboarding_permission_body)),
+        hint = hint,
+        actionsArrangement = Arrangement.SpaceBetween,
+    ) {
+        SquareIconButton(
+            onClick = onBack,
+            icon = R.drawable.ic_arrow_back,
+            contentDescription = stringResource(R.string.onboarding_back),
+            tonal = true,
+        )
+        SquareIconButton(
+            onClick = onForward,
+            icon = R.drawable.ic_arrow_forward,
+            contentDescription = stringResource(R.string.onboarding_grant),
+            tonal = false,
+        )
+    }
+}
+
+/**
+ * Shared layout: scrollable text area on top, fixed action row at the bottom.
+ * Safe-area insets (status/navigation bars, cutouts) are applied to the whole
+ * screen; on small displays or large system fonts the text scrolls while the
+ * buttons stay visible and reachable.
+ */
+@Composable
+private fun OnboardingScaffold(
+    title: String,
+    paragraphs: List<String>,
+    hint: String?,
+    actionsArrangement: Arrangement.Horizontal,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp),
+            ) {
+                Spacer(Modifier.height(40.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(Modifier.height(18.dp))
+                paragraphs.forEachIndexed { index, paragraph ->
+                    if (index > 0) Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = paragraph,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (hint != null) {
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalArrangement = actionsArrangement,
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        }
+    }
+}
+
+/**
+ * Square (1:1) Material icon button, 56dp — a comfortable touch target.
+ * Forward uses the filled primary accent, back the tonal variant so the two
+ * buttons are visually distinct.
+ */
+@Composable
+private fun SquareIconButton(
+    onClick: () -> Unit,
+    icon: Int,
+    contentDescription: String?,
+    tonal: Boolean,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val modifier = Modifier.size(56.dp)
+    if (tonal) {
+        FilledTonalIconButton(onClick = onClick, modifier = modifier, shape = shape) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = contentDescription,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+    } else {
+        FilledIconButton(onClick = onClick, modifier = modifier, shape = shape) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = contentDescription,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+    }
+}
