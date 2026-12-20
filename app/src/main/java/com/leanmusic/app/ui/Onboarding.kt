@@ -5,6 +5,7 @@ import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -113,13 +115,17 @@ private fun WelcomeStep(onContinue: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Existing round launcher icon — the note-in-a-circle mark.
+                // Note-in-a-circle mark built from existing resources: the
+                // launcher background colour as the circle plus the PNG
+                // foreground layer. Never pass an adaptive-icon XML to
+                // painterResource — it throws (only vectors/PNG are supported).
                 Image(
-                    painter = painterResource(R.mipmap.ic_launcher_round),
+                    painter = painterResource(R.mipmap.ic_launcher_foreground),
                     contentDescription = null, // decorative: caption names it
                     modifier = Modifier
                         .size(96.dp)
-                        .clip(CircleShape),
+                        .clip(CircleShape)
+                        .background(colorResource(R.color.ic_launcher_background)),
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
