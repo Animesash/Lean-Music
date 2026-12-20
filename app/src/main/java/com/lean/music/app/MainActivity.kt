@@ -1,13 +1,13 @@
-package com.leanmusic.app
+package com.lean.music.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.leanmusic.app.ui.LeanMusicApp
-import com.leanmusic.app.ui.LeanMusicViewModel
-import com.leanmusic.app.ui.theme.LeanMusicTheme
+import com.lean.music.app.ui.LeanMusicApp
+import com.lean.music.app.ui.LeanMusicViewModel
+import com.lean.music.app.ui.theme.LeanMusicTheme
 
 /**
  * Single activity hosting the whole Compose UI.

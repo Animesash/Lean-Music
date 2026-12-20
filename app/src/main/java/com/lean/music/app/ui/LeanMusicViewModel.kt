@@ -1,4 +1,4 @@
-package com.leanmusic.app.ui
+package com.lean.music.app.ui
 
 import android.Manifest
 import android.app.Application
@@ -17,12 +17,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.leanmusic.app.R
-import com.leanmusic.app.data.MusicRepository
-import com.leanmusic.app.data.OnboardingPreferences
-import com.leanmusic.app.data.Track
-import com.leanmusic.app.data.toMediaItem
-import com.leanmusic.app.playback.MusicService
+import com.lean.music.app.R
+import com.lean.music.app.data.MusicRepository
+import com.lean.music.app.data.OnboardingPreferences
+import com.lean.music.app.data.Track
+import com.lean.music.app.data.toMediaItem
+import com.lean.music.app.playback.MusicService
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow

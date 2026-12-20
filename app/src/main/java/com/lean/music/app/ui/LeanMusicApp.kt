@@ -1,4 +1,4 @@
-package com.leanmusic.app.ui
+package com.lean.music.app.ui
 
 import android.Manifest
 import android.app.Activity

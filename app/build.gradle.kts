@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.leanmusic.app"
+    namespace = "com.lean.music.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.leanmusic.app"
+        applicationId = "com.lean.music.app"
         minSdk = 26
         targetSdk = 35
         // Defaults live in gradle.properties (appVersionName / appVersionCode);

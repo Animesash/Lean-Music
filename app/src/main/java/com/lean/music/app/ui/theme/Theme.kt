@@ -1,4 +1,4 @@
-package com.leanmusic.app.ui.theme
+package com.lean.music.app.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

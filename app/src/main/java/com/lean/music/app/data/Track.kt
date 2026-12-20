@@ -1,4 +1,4 @@
-package com.leanmusic.app.data
+package com.lean.music.app.data
 
 import android.net.Uri
 import androidx.media3.common.MediaItem

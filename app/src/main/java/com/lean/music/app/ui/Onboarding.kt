@@ -1,4 +1,4 @@
-package com.leanmusic.app.ui
+package com.lean.music.app.ui
 
 import android.Manifest
 import android.app.Activity
@@ -44,7 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.leanmusic.app.R
+import com.lean.music.app.R
 
 /**
  * First-launch onboarding: screen 1 (welcome) → screen 2 (audio permission

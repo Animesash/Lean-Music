@@ -1,4 +1,4 @@
-package com.leanmusic.app.playback
+package com.lean.music.app.playback
 
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes

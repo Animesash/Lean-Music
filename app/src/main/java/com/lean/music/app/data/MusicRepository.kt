@@ -1,10 +1,10 @@
-package com.leanmusic.app.data
+package com.lean.music.app.data
 
 import android.content.ContentUris
 import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
-import com.leanmusic.app.R
+import com.lean.music.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale

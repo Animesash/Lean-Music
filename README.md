@@ -30,7 +30,7 @@
 
 | Параметр | Значение |
 |---|---|
-| `applicationId` | `com.leanmusic.app` |
+| `applicationId` | `com.lean.music.app` |
 | `minSdk` / `targetSdk` / `compileSdk` | 26 / 35 / 35 |
 | Текущая версия | `versionName 0.1.0-alpha`, `versionCode 10001` (в `gradle.properties`) |
 | Язык / UI | Kotlin 2.0.21, Jetpack Compose + Material 3 |
@@ -207,7 +207,7 @@ R8-правила для Compose/Media3 поставляются внутри и
 ## Структура проекта
 
 ```
-app/src/main/java/com/leanmusic/app/
+app/src/main/java/com/lean/music/app/
 ├── MainActivity.kt            # единственная Activity, edge-to-edge
 ├── data/
 │   ├── Track.kt               # модель трека + маппинг в MediaItem

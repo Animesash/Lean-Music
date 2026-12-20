@@ -139,3 +139,34 @@ jobs:
               --generate-notes
           fi
           echo "Published $APK_ASSET and $AAB_ASSET to release $GITHUB_REF_NAME"
+
+  # Keeps the Actions history bounded: after every build, all but the 10
+  # most recent workflow runs (with their logs and artifacts) are deleted.
+  cleanup:
+    name: Prune old runs (keep 10)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Delete runs beyond the 10 most recent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mapfile -t ids < <(gh api --paginate "repos/$GH_REPO/actions/runs?per_page=100" --jq '.workflow_runs[].id')
+          keep=10
+          total=${#ids[@]}
+          echo "Found $total workflow run(s); keeping the $keep most recent."
+          if (( total <= keep )); then
+            echo "Nothing to delete."
+            exit 0
+          fi
+          deleted=0
+          # ids are newest-first: everything after index 10 is old.
+          for id in "${ids[@]:keep}"; do
+            if gh api -X DELETE "repos/$GH_REPO/actions/runs/$id" >/dev/null 2>&1; then
+              deleted=$((deleted + 1))
+            fi
+          done
+          echo "Deleted $deleted old run(s); $keep newest remain."

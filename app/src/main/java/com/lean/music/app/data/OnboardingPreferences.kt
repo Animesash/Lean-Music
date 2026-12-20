@@ -1,4 +1,4 @@
-package com.leanmusic.app.data
+package com.lean.music.app.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore

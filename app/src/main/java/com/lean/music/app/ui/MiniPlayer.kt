@@ -1,4 +1,4 @@
-package com.leanmusic.app.ui
+package com.lean.music.app.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,8 +24,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.leanmusic.app.R
-import com.leanmusic.app.data.Track
+import com.lean.music.app.R
+import com.lean.music.app.data.Track
 
 /**
  * Persistent bottom bar with the current track and transport controls.
