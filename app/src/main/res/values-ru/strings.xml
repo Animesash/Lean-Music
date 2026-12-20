@@ -34,7 +34,7 @@
     <string name="control_next">Следующий трек</string>
 
     <!-- Онбординг при первом запуске (два экрана) -->
-    <string name="onboarding_welcome_title">Добро пожаловать в Lean Music</string>
+    <string name="onboarding_brand">Lean Music</string>
     <string name="onboarding_welcome_p1">Спасибо, что скачали наше приложение! Lean Music поможет слушать музыку, которая уже хранится на вашем устройстве.</string>
     <string name="onboarding_welcome_p2">Сейчас приложение находится в альфа-версии, поэтому некоторые функции могут работать нестабильно, а вы можете столкнуться с ошибками. Спасибо, что помогаете нам улучшать Lean Music!</string>
     <string name="onboarding_permission_title">Разрешите доступ к аудиофайлам</string>

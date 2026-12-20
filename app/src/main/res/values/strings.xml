@@ -34,7 +34,7 @@
     <string name="control_next">Next track</string>
 
     <!-- First-launch onboarding (two screens) -->
-    <string name="onboarding_welcome_title">Welcome to Lean Music</string>
+    <string name="onboarding_brand">Lean Music</string>
     <string name="onboarding_welcome_p1">Thanks for downloading our app! Lean Music helps you listen to the music that is already stored on your device.</string>
     <string name="onboarding_welcome_p2">The app is currently in alpha, so some features may be unstable and you may run into errors. Thanks for helping us improve Lean Music!</string>
     <string name="onboarding_permission_title">Allow access to audio files</string>

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,9 +34,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.leanmusic.app.R
 
@@ -95,13 +99,37 @@ fun OnboardingFlow(
 @Composable
 private fun WelcomeStep(onContinue: () -> Unit) {
     OnboardingScaffold(
-        title = stringResource(R.string.onboarding_welcome_title),
+        // The headline is replaced by the centered logo block (brand first).
+        title = null,
         paragraphs = listOf(
             stringResource(R.string.onboarding_welcome_p1),
             stringResource(R.string.onboarding_welcome_p2),
         ),
         hint = null,
         actionsArrangement = Arrangement.End,
+        header = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // Existing launcher icon — no new artwork, no network assets.
+                Image(
+                    painter = painterResource(R.mipmap.ic_launcher),
+                    contentDescription = null, // decorative: caption names it
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(RoundedCornerShape(24.dp)),
+                )
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.onboarding_brand),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        },
     ) {
         SquareIconButton(
             onClick = onContinue,
@@ -147,17 +175,19 @@ private fun PermissionStep(
 }
 
 /**
- * Shared layout: scrollable text area on top, fixed action row at the bottom.
+ * Shared layout: scrollable text area on top (optional centered [header]
+ * slot, e.g. the brand block), fixed action row at the bottom.
  * Safe-area insets (status/navigation bars, cutouts) are applied to the whole
  * screen; on small displays or large system fonts the text scrolls while the
  * buttons stay visible and reachable.
  */
 @Composable
 private fun OnboardingScaffold(
-    title: String,
+    title: String?,
     paragraphs: List<String>,
     hint: String?,
     actionsArrangement: Arrangement.Horizontal,
+    header: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     Surface(
@@ -176,12 +206,18 @@ private fun OnboardingScaffold(
                     .padding(horizontal = 24.dp),
             ) {
                 Spacer(Modifier.height(40.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Spacer(Modifier.height(18.dp))
+                if (header != null) {
+                    header()
+                    Spacer(Modifier.height(32.dp))
+                }
+                if (title != null) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                }
                 paragraphs.forEachIndexed { index, paragraph ->
                     if (index > 0) Spacer(Modifier.height(14.dp))
                     Text(
