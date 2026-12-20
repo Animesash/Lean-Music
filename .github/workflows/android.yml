@@ -66,16 +66,16 @@ jobs:
             local out="$1" label="$2"
             local entries aliases
             entries=$(printf '%s\n' "$out" | grep -i 'contains' | head -n 1)
-            aliases=$(printf '%s\n' "$out" | grep -io 'alias: [^,:]*' | sed 's/^alias: //' | sort -u | tr '\n' ' ')
+            aliases=$(printf '%s\n' "$out" | grep -i 'Alias name:' | sed 's/.*Alias name: *//' | sort -u | tr '\n' ' ')
             echo "::notice title=Keystore ($label)::${entries:-opened} | aliases: ${aliases:-none}"
           }
-          if out=$(keytool -list -keystore "$RUNNER_TEMP/lean-music-release.jks" \
+          if out=$(keytool -list -v -keystore "$RUNNER_TEMP/lean-music-release.jks" \
               -storepass "$STORE_PASSWORD" 2>&1); then
             report_aliases "$out" "default type"
           else
             err=$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | head -n 3 | tr '\n' ' ')
             echo "::error title=Keystore unreadable (default type)::$err"
-            if out2=$(keytool -list -storetype JKS -keystore "$RUNNER_TEMP/lean-music-release.jks" \
+            if out2=$(keytool -list -v -storetype JKS -keystore "$RUNNER_TEMP/lean-music-release.jks" \
                 -storepass "$STORE_PASSWORD" 2>&1); then
               report_aliases "$out2" "JKS"
             else
