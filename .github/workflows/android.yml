@@ -29,11 +29,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # A release tag must be signed with the project keystore. Without the
-      # secrets we fail fast with a clear message instead of substituting the
-      # debug key. Branch/PR builds do not need any secrets.
-      - name: Require release signing secrets (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      # Every build produces a signed release APK so that a new version
+      # always installs over the previous one (same key + higher versionCode).
+      # Without the secrets we fail fast with a clear message instead of
+      # substituting the debug key.
+      - name: Require release signing secrets
         env:
           KEYSTORE_B64: ${{ secrets.LEAN_MUSIC_KEYSTORE_B64 }}
           STORE_PASSWORD: ${{ secrets.LEAN_MUSIC_STORE_PASSWORD }}
@@ -46,14 +46,13 @@ jobs:
           [ -z "$KEY_ALIAS" ] && missing="$missing LEAN_MUSIC_KEY_ALIAS"
           [ -z "$KEY_PASSWORD" ] && missing="$missing LEAN_MUSIC_KEY_PASSWORD"
           if [ -n "$missing" ]; then
-            echo "::error::Release signing is not configured. Missing GitHub Secrets:$missing. Add them under Settings -> Secrets and variables -> Actions (README section «Подпись release-сборок»). Branch builds keep working; release tags cannot be published without them."
+            echo "::error::Release signing is not configured. Missing GitHub Secrets:$missing. Add them under Settings -> Secrets and variables -> Actions (README section «Подпись release-сборок»). Every CI build must produce a signed release APK (updatable installs); the debug key is never substituted for release."
             exit 1
           fi
           echo "All four signing secrets are present."
 
-      - name: Decode release keystore (tags only)
+      - name: Decode release keystore
         id: keystore
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           KEYSTORE_B64: ${{ secrets.LEAN_MUSIC_KEYSTORE_B64 }}
         run: |
@@ -61,17 +60,17 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lean-music-release.jks"
           echo "path=$RUNNER_TEMP/lean-music-release.jks" >> "$GITHUB_OUTPUT"
 
-      - name: Build debug, release (and bundle on tags)
+      - name: Build release (and bundle on tags)
         env:
-          # Present only on tags with configured secrets → signed outputs.
-          # Absent elsewhere → release APK is built unsigned (R8 still checked).
+          # The keystore decoded above is always present (the gate step
+          # failed otherwise) → every artifact is a signed release APK.
           LEAN_MUSIC_STORE_FILE: ${{ steps.keystore.outputs.path }}
           LEAN_MUSIC_STORE_PASSWORD: ${{ secrets.LEAN_MUSIC_STORE_PASSWORD }}
           LEAN_MUSIC_KEY_ALIAS: ${{ secrets.LEAN_MUSIC_KEY_ALIAS }}
           LEAN_MUSIC_KEY_PASSWORD: ${{ secrets.LEAN_MUSIC_KEY_PASSWORD }}
         run: |
           VERSION_NAME="$DEFAULT_VERSION_NAME"
-          TASKS="assembleDebug assembleRelease"
+          TASKS="assembleRelease"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION_NAME="${GITHUB_REF_NAME#v}"
             TASKS="$TASKS bundleRelease"
@@ -81,17 +80,17 @@ jobs:
 
       - name: Report artifact sizes
         run: |
-          for f in app/build/outputs/apk/release/*.apk app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab; do
+          for f in app/build/outputs/apk/release/*.apk app/build/outputs/bundle/release/*.aab; do
             [ -f "$f" ] || continue
             bytes=$(stat -c%s "$f")
             echo "::notice title=Artifact size::$(basename "$f") = $bytes bytes"
           done
 
-      - name: Upload APK artifacts
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: lean-music-apks
-          path: app/build/outputs/apk/**/*.apk
+          name: lean-music-release-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       - name: Upload App Bundle (tags only)
