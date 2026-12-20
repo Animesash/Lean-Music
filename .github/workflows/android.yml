@@ -55,10 +55,20 @@ jobs:
         id: keystore
         env:
           KEYSTORE_B64: ${{ secrets.LEAN_MUSIC_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.LEAN_MUSIC_STORE_PASSWORD }}
         run: |
           # Decoded to the runner's temp dir only; never echoed to the log.
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lean-music-release.jks"
           echo "path=$RUNNER_TEMP/lean-music-release.jks" >> "$GITHUB_OUTPUT"
+          # Non-secret diagnostics: which aliases the keystore actually
+          # contains (must match LEAN_MUSIC_KEY_ALIAS exactly).
+          aliases=$(keytool -list -keystore "$RUNNER_TEMP/lean-music-release.jks" \
+            -storepass "$STORE_PASSWORD" 2>/dev/null | grep -io 'alias: [^,]*' || true)
+          if [ -n "$aliases" ]; then
+            echo "::notice title=Keystore aliases::$(echo "$aliases" | tr '\n' '; ')"
+          else
+            echo "::error title=Keystore diagnostics::Cannot open the decoded keystore with LEAN_MUSIC_STORE_PASSWORD (or it contains no entries)."
+          fi
 
       - name: Build release (and bundle on tags)
         env:
