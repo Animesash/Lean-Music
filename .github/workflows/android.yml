@@ -60,14 +60,28 @@ jobs:
           # Decoded to the runner's temp dir only; never echoed to the log.
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lean-music-release.jks"
           echo "path=$RUNNER_TEMP/lean-music-release.jks" >> "$GITHUB_OUTPUT"
-          # Non-secret diagnostics: which aliases the keystore actually
-          # contains (must match LEAN_MUSIC_KEY_ALIAS exactly).
-          aliases=$(keytool -list -keystore "$RUNNER_TEMP/lean-music-release.jks" \
-            -storepass "$STORE_PASSWORD" 2>/dev/null | grep -io 'alias: [^,]*' || true)
-          if [ -n "$aliases" ]; then
-            echo "::notice title=Keystore aliases::$(echo "$aliases" | tr '\n' '; ')"
+          # Non-secret diagnostics: entry count + aliases (must match
+          # LEAN_MUSIC_KEY_ALIAS exactly). keytool never prints passwords.
+          report_aliases() {
+            local out="$1" label="$2"
+            local entries aliases
+            entries=$(printf '%s\n' "$out" | grep -i 'contains' | head -n 1)
+            aliases=$(printf '%s\n' "$out" | grep -io 'alias: [^,:]*' | sed 's/^alias: //' | sort -u | tr '\n' ' ')
+            echo "::notice title=Keystore ($label)::${entries:-opened} | aliases: ${aliases:-none}"
+          }
+          if out=$(keytool -list -keystore "$RUNNER_TEMP/lean-music-release.jks" \
+              -storepass "$STORE_PASSWORD" 2>&1); then
+            report_aliases "$out" "default type"
           else
-            echo "::error title=Keystore diagnostics::Cannot open the decoded keystore with LEAN_MUSIC_STORE_PASSWORD (or it contains no entries)."
+            err=$(printf '%s\n' "$out" | grep -v '^[[:space:]]*$' | head -n 3 | tr '\n' ' ')
+            echo "::error title=Keystore unreadable (default type)::$err"
+            if out2=$(keytool -list -storetype JKS -keystore "$RUNNER_TEMP/lean-music-release.jks" \
+                -storepass "$STORE_PASSWORD" 2>&1); then
+              report_aliases "$out2" "JKS"
+            else
+              err2=$(printf '%s\n' "$out2" | grep -v '^[[:space:]]*$' | head -n 3 | tr '\n' ' ')
+              echo "::error title=Keystore unreadable (JKS)::$err2"
+            fi
           fi
 
       - name: Build release (and bundle on tags)
