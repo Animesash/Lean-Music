@@ -186,18 +186,28 @@ private fun PermissionStep(
         hint = hint,
         actionsArrangement = Arrangement.SpaceBetween,
         header = {
-            // Decorative "audio files" icon (note in a folder): the title and
-            // body below explain the screen, so it stays out of a11y tree.
+            // "Audio files" glyph: a simple solid folder centred in the
+            // brand circle — same size/colours as the welcome logo, exact
+            // resource colours (no gradient, no dynamic theming). Decorative:
+            // the title and body below explain the screen.
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_folder_music),
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(colorResource(R.color.onboarding_logo_background)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_folder_solid),
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = colorResource(R.color.onboarding_logo_note),
+                    )
+                }
             }
         },
     ) {
