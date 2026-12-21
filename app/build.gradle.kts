@@ -14,7 +14,7 @@ android {
         targetSdk = 35
         // Defaults live in gradle.properties (appVersionName / appVersionCode);
         // CI overrides versionName from the git tag for releases.
-        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 10001
+        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
         versionName = (findProperty("appVersionName") as String?) ?: "0.1.0-alpha"
     }
 

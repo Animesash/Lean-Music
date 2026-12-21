@@ -32,7 +32,7 @@
 |---|---|
 | `applicationId` | `com.lean.music.app` |
 | `minSdk` / `targetSdk` / `compileSdk` | 26 / 35 / 35 |
-| Текущая версия | `versionName 0.1.0-alpha`, `versionCode 10001` (в `gradle.properties`) |
+| Текущая версия | `versionName 0.1.0-alpha`, `versionCode 1` (в `gradle.properties`) |
 | Язык / UI | Kotlin 2.0.21, Jetpack Compose + Material 3 |
 | Сборка | Gradle 8.9 (wrapper), AGP 8.7.2, JDK 17 |
 | Библиотеки | Compose BOM 2024.09.00, Media3 1.4.1 |
@@ -121,9 +121,11 @@ Workflow [`.github/workflows/android.yml`](.github/workflows/android.yml):
   берётся из имени тега (`v0.1.0-alpha` → `0.1.0-alpha`), а `versionCode` —
   всегда из `gradle.properties` закоммиченного в тег коммита.
 - **Перед каждым релизом увеличивайте `appVersionCode`** (целое число,
-  строго больше предыдущего). Опубликованный релиз `v1.0.0` имел
-  `versionCode 10000`, текущая заготовка — `10001`; перед публикацией
-  сверьте это с уже опубликованными сборками (GitHub Releases → APK).
+  строго больше предыдущего; в текущем проекте значение повышается только
+  по прямой команде владельца). Текущее значение — `1` для applicationId
+  `com.lean.music.app`; релиз `v1.0.0` (`versionCode 10000`) относился к
+  прежнему пакету `com.leanmusic.app`, для нового пакета это другое
+  приложение и обновлением поверх него не считается.
 - Android принимает обновление поверх установленной версии только при
   одновременном совпадении: тот же `applicationId`, тот же ключ подписи и
   **больший** `versionCode`. Поэтому: не меняйте package name, всегда
