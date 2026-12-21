@@ -41,6 +41,7 @@ class MusicRepository(private val context: Context) {
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.DISPLAY_NAME,
             MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.ALBUM_ID,
         )
         // IS_MUSIC excludes ringtones/notifications/audiobooks; a zero duration
         // means broken metadata that could never be played anyway.
@@ -56,6 +57,7 @@ class MusicRepository(private val context: Context) {
                         val artistIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                         val nameIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
                         val durationIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                        val albumIdIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
 
                         while (cursor.moveToNext()) {
                             val id = cursor.getLong(idIndex)
@@ -74,6 +76,8 @@ class MusicRepository(private val context: Context) {
                                     ?: context.getString(R.string.unknown_artist),
                                 uri = ContentUris.withAppendedId(volumeUri, id),
                                 durationMs = cursor.getLong(durationIndex),
+                                // -1 means "no album" in MediaStore → placeholder.
+                                albumId = cursor.getLong(albumIdIndex).takeIf { it > 0 },
                             )
                         }
                     }

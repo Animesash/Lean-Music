@@ -4,6 +4,8 @@
 
     <!-- Neutral fallbacks for files with missing metadata -->
     <string name="unknown_artist">Unknown artist</string>
+    <string name="track_menu_desc">Track actions</string>
+    <string name="track_playing">Now playing</string>
     <string name="unknown_title">Untitled</string>
 
     <!-- First-launch permission rationale -->

@@ -4,6 +4,8 @@
 
     <!-- Нейтральные подстановки для файлов без метаданных -->
     <string name="unknown_artist">Исполнитель не указан</string>
+    <string name="track_menu_desc">Действия с треком</string>
+    <string name="track_playing">Воспроизводится</string>
     <string name="unknown_title">Без названия</string>
 
     <!-- Обоснование доступа при первом запуске -->
