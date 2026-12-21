@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "681918906386",
+    "project_id": "lean-music",
+    "storage_bucket": "lean-music.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:681918906386:android:6fa979af3d082c995358cb",
+        "android_client_info": {
+          "package_name": "com.lean.music.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASE5u_aushadsIjTrbcwWE5mFQmx0irU4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
