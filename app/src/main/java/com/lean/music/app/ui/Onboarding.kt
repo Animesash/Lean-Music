@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,19 +60,21 @@ import com.lean.music.app.R
 
 /**
  * First-launch onboarding: screen 1 (welcome) → screen 2 (audio permission
- * explanation). The system permission dialog is launched only from the
- * forward button on screen 2, never automatically.
+ * explanation) → screen 3 (optional notifications). System dialogs are
+ * launched only from the forward buttons, never automatically.
  *
- * Completion is persisted outside this composable (see OnboardingPreferences);
- * the parent stops showing onboarding once the permission is granted.
+ * Completion is persisted by the parent (see [LeanMusicViewModel.
+ * completeOnboarding]) once the notifications step is answered or skipped —
+ * the optional notification answer never blocks the library.
  */
 @Composable
 fun OnboardingFlow(
     permissionState: PermissionUiState,
-    onRequestPermission: () -> Unit,
     onOpenSettings: () -> Unit,
+    onAudioPermissionResult: (Boolean) -> Unit,
+    onCompleteOnboarding: () -> Unit,
 ) {
-    // 1 = welcome, 2 = permission explanation; survives rotation.
+    // 1 = welcome, 2 = audio permission, 3 = notifications; survives rotation.
     var step by rememberSaveable { mutableStateOf(1) }
 
     val context = LocalContext.current
@@ -82,8 +86,25 @@ fun OnboardingFlow(
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
 
-    // System back on step 2 returns to the welcome screen instead of exiting.
-    BackHandler(enabled = step == 2) { step = 1 }
+    // Launchers live here so their results can drive the step machine:
+    // an audio grant advances to the notifications step; the (optional)
+    // notifications answer — granted, denied or dismissed — always ends
+    // onboarding.
+    val audioLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        onAudioPermissionResult(granted)
+        if (granted) step = 3
+    }
+    val notificationsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        // Optional permission: any outcome finishes onboarding.
+        onCompleteOnboarding()
+    }
+
+    // System back steps towards the welcome screen instead of exiting.
+    BackHandler(enabled = step > 1) { step -= 1 }
 
     when (step) {
         1 -> WelcomeStep(onContinue = { step = 2 })
@@ -102,7 +123,20 @@ fun OnboardingFlow(
                 if (permissionState == PermissionUiState.Denied && !canAskAgain) {
                     onOpenSettings()
                 } else {
-                    onRequestPermission()
+                    audioLauncher.launch(audioPermission)
+                }
+            },
+        )
+
+        3 -> NotificationsStep(
+            onBack = { step = 2 },
+            onForward = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    // Explicit user action → system dialog (API 33+ only).
+                    notificationsLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    // No runtime notification permission on older Androids.
+                    onCompleteOnboarding()
                 }
             },
         )
@@ -227,6 +261,59 @@ private fun PermissionStep(
 }
 
 /**
+ * Step 3: optional notifications permission. Same visual system as the
+ * audio step (brand circle icon, square arrow buttons). Forward shows the
+ * system dialog on API 33+ or completes onboarding directly below it;
+ * any dialog outcome finishes onboarding — the permission is optional.
+ */
+@Composable
+private fun NotificationsStep(
+    onBack: () -> Unit,
+    onForward: () -> Unit,
+) {
+    OnboardingScaffold(
+        title = stringResource(R.string.onboarding_notifications_title),
+        paragraphs = listOf(stringResource(R.string.onboarding_notifications_body)),
+        hint = null,
+        actionsArrangement = Arrangement.SpaceBetween,
+        header = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(CircleShape)
+                        .background(colorResource(R.color.onboarding_logo_background)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_notifications),
+                        contentDescription = null, // title carries the meaning
+                        modifier = Modifier.size(48.dp),
+                        tint = colorResource(R.color.onboarding_logo_note),
+                    )
+                }
+            }
+        },
+    ) {
+        SquareIconButton(
+            onClick = onBack,
+            icon = R.drawable.ic_arrow_back,
+            contentDescription = stringResource(R.string.onboarding_back),
+            tonal = true,
+        )
+        SquareIconButton(
+            onClick = onForward,
+            icon = R.drawable.ic_arrow_forward,
+            contentDescription = stringResource(R.string.onboarding_continue),
+            tonal = false,
+        )
+    }
+}
+
+/**
  * Shared layout: scrollable text area on top (optional centered [header]
  * slot, e.g. the brand block), optional alpha-warning [alphaCard] and
  * step indicator, fixed action row at the bottom.
@@ -249,7 +336,7 @@ private fun OnboardingScaffold(
     actions: @Composable RowScope.() -> Unit,
 ) {
     val stepLabel = if (showStepIndicator) {
-        stringResource(R.string.onboarding_step_1_of_2)
+        stringResource(R.string.onboarding_step_1_of_3)
     } else {
         null
     }
@@ -344,8 +431,9 @@ private fun OnboardingScaffold(
             }
 
             if (stepLabel != null) {
-                // "Step 1 of 2": active dot first, subtle second dot —
-                // aligned with the action row so it never competes with copy.
+                // "Step 1 of 3": active dot first, two subtle dots for the
+                // remaining steps — aligned with the action row so it never
+                // competes with copy.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -359,6 +447,13 @@ private fun OnboardingScaffold(
                             .size(10.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
                     )
                     Spacer(Modifier.width(6.dp))
                     Box(

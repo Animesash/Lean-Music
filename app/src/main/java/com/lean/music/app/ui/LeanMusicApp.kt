@@ -39,36 +39,33 @@ fun LeanMusicApp(viewModel: LeanMusicViewModel) {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
 
-    // Declared first because the audio callback chains into it after a grant.
-    val notificationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* Best effort: playback works even if the notification is declined. */ }
-
+    // Used by the legacy (already-onboarded) permission screens only; the
+    // onboarding flow owns its own launchers so their results can drive the
+    // step sequence (audio → notifications → done).
     val audioLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         viewModel.onAudioPermissionResult(granted)
-        if (granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Needed for the media notification on Android 13+.
-            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
 
     when {
-        // Granted covers: first grant inside onboarding, returning users and
-        // re-grants from system Settings — the library opens immediately.
-        permissionState == PermissionUiState.Granted -> LibraryScreen(viewModel)
-
         // DataStore flag still loading: brief neutral screen (no white flash).
         onboardingDone == null -> CheckingScreen()
 
-        // First launch (or the permission was never granted): two onboarding
-        // screens; the system dialog starts only from the step-2 button.
+        // First launch (or onboarding never finished): stay on its screens
+        // even after the audio grant — the optional notifications step comes
+        // next, and completion is persisted when that step is answered.
+        // System dialogs start only from the forward buttons.
         onboardingDone == false -> OnboardingFlow(
             permissionState = permissionState,
-            onRequestPermission = { audioLauncher.launch(audioPermission) },
             onOpenSettings = { context.startActivity(appSettingsIntent(context)) },
+            onAudioPermissionResult = { viewModel.onAudioPermissionResult(it) },
+            onCompleteOnboarding = { viewModel.completeOnboarding() },
         )
+
+        // Onboarding done: Granted covers returning users and re-grants from
+        // system Settings — the library opens immediately.
+        permissionState == PermissionUiState.Granted -> LibraryScreen(viewModel)
 
         // Onboarding finished earlier but the permission is missing now
         // (revoked in Settings): the existing retry screen.

@@ -42,7 +42,9 @@
     <string name="onboarding_continue">Продолжить</string>
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_grant">Разрешить доступ</string>
-    <string name="onboarding_step_1_of_2">Шаг 1 из 2</string>
+    <string name="onboarding_step_1_of_3">Шаг 1 из 3</string>
+    <string name="onboarding_notifications_title">Разрешить уведомления?</string>
+    <string name="onboarding_notifications_body">Разрешите Lean Music отправлять уведомления</string>
     <string name="onboarding_denied_hint">Доступ не предоставлен. Нажмите стрелку ещё раз, чтобы продолжить.</string>
     <string name="onboarding_denied_settings_hint">Система больше не показывает запрос. Откройте настройки приложения и разрешите доступ к аудио.</string>
 </resources>

@@ -134,18 +134,28 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     /**
-     * Single path for "audio permission granted": switch to the library,
-     * remember that the rationale (onboarding screen 2) was shown, and persist
-     * onboarding completion so it never appears again.
+     * Single path for "audio permission granted": switch to the library and
+     * remember that the rationale (onboarding screen 2) was shown. Onboarding
+     * completion is NOT written here — the flow ends at the optional
+     * notifications step (see [completeOnboarding]), so the remaining
+     * onboarding screens stay visible after the audio grant.
      */
     private fun onGranted() {
         _permissionState.value = PermissionUiState.Granted
         prefs.edit().putBoolean(KEY_RATIONALE_SEEN, true).apply()
+        loadLibrary()
+    }
+
+    /**
+     * Finishes onboarding after the notifications step (allowed, denied or
+     * skipped below API 33 — the answer is optional and never blocks the
+     * library). Persisted once; later launches skip onboarding entirely.
+     */
+    fun completeOnboarding() {
         viewModelScope.launch {
             onboarding.setCompleted()
             _onboardingCompleted.value = true
         }
-        loadLibrary()
     }
 
     /** Called from the rationale screen when the user agrees to continue. */
