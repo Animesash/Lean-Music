@@ -12,16 +12,22 @@ import com.google.firebase.analytics.FirebaseAnalytics
  *
  * Data policy (see README «Приватность и аналитика»): only device language,
  * OS/app versions and aggregated activity events leave the device. The
- * Advertising Identifier is explicitly disabled, and no event ever carries
- * track names, artists, file paths or any other library content.
+ * Advertising Identifier is refused through the consent API (the legacy
+ * setAdIdCollectionEnabled method no longer exists in the SDK), and no
+ * event ever carries track names, artists, file paths or library content.
  */
 class LeanMusicApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         val analytics = FirebaseAnalytics.getInstance(this)
-        // Collection stays on (the reason Firebase is wired in) — while every
-        // optional identifier we can disable is turned off.
+        // Collection stays on (the reason Firebase is wired in) — while
+        // advertising identifiers and ad signals are explicitly denied.
         analytics.setAnalyticsCollectionEnabled(true)
-        analytics.setAdIdCollectionEnabled(false)
+        analytics.setConsent(
+            mapOf(
+                FirebaseAnalytics.ConsentType.AD_STORAGE to
+                    FirebaseAnalytics.ConsentStatus.DENIED,
+            ),
+        )
     }
 }
