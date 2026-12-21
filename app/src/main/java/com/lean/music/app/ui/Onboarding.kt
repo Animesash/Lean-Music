@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -116,16 +118,22 @@ private fun WelcomeStep(onContinue: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Note-in-a-circle mark built from existing resources: the
-                // launcher background colour as the circle plus the PNG
-                // foreground layer. Never pass an adaptive-icon XML to
+                // PNG foreground layer (shape unchanged) tinted with the
+                // exact note colour, over a circle in the exact background
+                // colour — dedicated values, not the theme, so nothing else
+                // is recoloured. Never pass an adaptive-icon XML to
                 // painterResource — it throws (only vectors/PNG are supported).
                 Image(
                     painter = painterResource(R.mipmap.ic_launcher_foreground),
                     contentDescription = null, // decorative: caption names it
+                    colorFilter = ColorFilter.tint(
+                        colorResource(R.color.onboarding_logo_note),
+                        BlendMode.SrcIn,
+                    ),
                     modifier = Modifier
                         .size(96.dp)
                         .clip(CircleShape)
-                        .background(colorResource(R.color.ic_launcher_background)),
+                        .background(colorResource(R.color.onboarding_logo_background)),
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(

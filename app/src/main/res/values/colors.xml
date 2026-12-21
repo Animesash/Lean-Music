@@ -3,4 +3,9 @@
     <!-- Adaptive launcher icon background colour, from lean-music-icon-pack
          (#3C475B, dark blue-grey). Used by mipmap-anydpi-v26/v33 XMLs. -->
     <color name="ic_launcher_background">#3C475B</color>
+
+    <!-- Onboarding logo (welcome screen) — dedicated literal colours, never
+         themed, so only this mark changes and the launcher icon stays as is. -->
+    <color name="onboarding_logo_background">#2F4578</color>
+    <color name="onboarding_logo_note">#D9E2FF</color>
 </resources>
