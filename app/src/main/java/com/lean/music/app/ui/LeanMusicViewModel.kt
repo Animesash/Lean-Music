@@ -23,6 +23,7 @@ import com.lean.music.app.data.OnboardingPreferences
 import com.lean.music.app.data.Track
 import com.lean.music.app.data.toMediaItem
 import com.lean.music.app.playback.MusicService
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -84,6 +85,10 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
 
+    /** Current playback position (ms) — feeds the mini-player progress bar. */
+    private val _positionMs = MutableStateFlow(0L)
+    val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+
     /** One-shot messages (e.g. "file can't be played") shown as snackbars. */
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val events: SharedFlow<String> = _events.asSharedFlow()
@@ -102,6 +107,14 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
             // Do not clobber a completion written concurrently by onGranted().
             if (_onboardingCompleted.value == null) {
                 _onboardingCompleted.value = done
+            }
+        }
+        // Poll the player position for the mini-player progress bar. The
+        // controller is a main-thread object and viewModelScope runs on main.
+        viewModelScope.launch {
+            while (true) {
+                delay(POLL_INTERVAL_MS)
+                controller?.let { _positionMs.value = it.currentPosition }
             }
         }
     }
@@ -286,6 +299,9 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
         val tracks = (library.value as? LibraryUiState.Content)?.tracks
         val mediaId = mediaController.currentMediaItem?.mediaId
         _currentTrack.value = tracks?.find { it.id.toString() == mediaId }
+        // Snap the progress bar right away on track transitions / reconnects
+        // instead of waiting for the next poll tick.
+        _positionMs.value = mediaController.currentPosition
     }
 
     /** Tapping a row: play it, or toggle playback when it is already selected. */
@@ -397,5 +413,8 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
     private companion object {
         const val PREFS_NAME = "lean_music_state"
         const val KEY_RATIONALE_SEEN = "rationale_seen"
+
+        /** Progress-bar refresh cadence: smooth enough, cheap on the main thread. */
+        const val POLL_INTERVAL_MS = 500L
     }
 }
