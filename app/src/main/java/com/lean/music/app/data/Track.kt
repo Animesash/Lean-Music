@@ -26,10 +26,11 @@ data class Track(
 
 /**
  * Local MediaStore album-art URI for this track, or null when unknown.
- * Resolves on-device only — never a network source.
+ * Resolves on-device only — never a network source. The albums table has no
+ * plain CONTENT_URI in the SDK: it exposes EXTERNAL_CONTENT_URI / INTERNAL.
  */
 fun Track.albumArtUri(): Uri? = albumId?.let { id ->
-    ContentUris.withAppendedId(MediaStore.Audio.Albums.CONTENT_URI, id)
+    ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, id)
 }
 
 /** Maps a library track to the MediaItem used by ExoPlayer / the media notification. */
