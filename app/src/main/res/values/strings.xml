@@ -42,6 +42,7 @@
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_grant">Allow access</string>
+    <string name="onboarding_step_1_of_2">Step 1 of 2</string>
     <string name="onboarding_denied_hint">Access was not granted. Tap the arrow again to continue.</string>
     <string name="onboarding_denied_settings_hint">The system will not show the request again. Open the app settings and allow access to audio.</string>
 </resources>

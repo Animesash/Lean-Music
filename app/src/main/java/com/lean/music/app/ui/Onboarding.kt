@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,11 +20,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -43,8 +48,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lean.music.app.R
 
@@ -106,12 +114,16 @@ private fun WelcomeStep(onContinue: () -> Unit) {
     OnboardingScaffold(
         // The headline is replaced by the centered logo block (brand first).
         title = null,
-        paragraphs = listOf(
-            stringResource(R.string.onboarding_welcome_p1),
-            stringResource(R.string.onboarding_welcome_p2),
-        ),
+        paragraphs = listOf(stringResource(R.string.onboarding_welcome_p1)),
+        // Alpha notice lives in a soft Material 3 card below the greeting.
+        alphaCard = stringResource(R.string.onboarding_welcome_p2),
         hint = null,
         actionsArrangement = Arrangement.End,
+        // Tighter brand→text gap than the default; shrinks further on
+        // short viewports (adaptiveSpacing).
+        headerSpacing = 20.dp,
+        adaptiveSpacing = true,
+        showStepIndicator = true,
         header = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -206,10 +218,12 @@ private fun PermissionStep(
 
 /**
  * Shared layout: scrollable text area on top (optional centered [header]
- * slot, e.g. the brand block), fixed action row at the bottom.
+ * slot, e.g. the brand block), optional alpha-warning [alphaCard] and
+ * step indicator, fixed action row at the bottom.
  * Safe-area insets (status/navigation bars, cutouts) are applied to the whole
  * screen; on small displays or large system fonts the text scrolls while the
- * buttons stay visible and reachable.
+ * buttons stay visible and reachable. With [adaptiveSpacing] the vertical
+ * rhythm tightens automatically on short viewports.
  */
 @Composable
 private fun OnboardingScaffold(
@@ -218,8 +232,18 @@ private fun OnboardingScaffold(
     hint: String?,
     actionsArrangement: Arrangement.Horizontal,
     header: (@Composable () -> Unit)? = null,
+    headerSpacing: Dp = 32.dp,
+    alphaCard: String? = null,
+    showStepIndicator: Boolean = false,
+    adaptiveSpacing: Boolean = false,
     actions: @Composable RowScope.() -> Unit,
 ) {
+    val stepLabel = if (showStepIndicator) {
+        stringResource(R.string.onboarding_step_1_of_2)
+    } else {
+        null
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -229,39 +253,109 @@ private fun OnboardingScaffold(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
-            ) {
-                Spacer(Modifier.height(40.dp))
-                if (header != null) {
-                    header()
-                    Spacer(Modifier.height(32.dp))
+            BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                // Short viewports (small phones, landscape, large fonts):
+                // compact rhythm + scrolling; normal screens keep the air.
+                val compact = maxHeight < 600.dp
+                val topSpacing = if (adaptiveSpacing && compact) 24.dp else 40.dp
+                val gapAfterHeader = when {
+                    !adaptiveSpacing -> headerSpacing
+                    compact -> 14.dp
+                    else -> headerSpacing
                 }
-                if (title != null) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onBackground,
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp),
+                ) {
+                    Spacer(Modifier.height(topSpacing))
+                    if (header != null) {
+                        header()
+                        Spacer(Modifier.height(gapAfterHeader))
+                    }
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Spacer(Modifier.height(18.dp))
+                    }
+                    paragraphs.forEachIndexed { index, paragraph ->
+                        if (index > 0) Spacer(Modifier.height(14.dp))
+                        Text(
+                            text = paragraph,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (alphaCard != null) {
+                        Spacer(Modifier.height(16.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = 14.dp,
+                                    vertical = 12.dp,
+                                ),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_info),
+                                    contentDescription = null, // text says it all
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = alphaCard,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                            }
+                        }
+                    }
+                    if (hint != null) {
+                        Spacer(Modifier.height(18.dp))
+                        Text(
+                            text = hint,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+
+            if (stepLabel != null) {
+                // "Step 1 of 2": active dot first, subtle second dot —
+                // aligned with the action row so it never competes with copy.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp)
+                        .semantics { contentDescription = stepLabel },
+                    horizontalArrangement = actionsArrangement,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
                     )
-                    Spacer(Modifier.height(18.dp))
-                }
-                paragraphs.forEachIndexed { index, paragraph ->
-                    if (index > 0) Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = paragraph,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (hint != null) {
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        text = hint,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.outlineVariant),
                     )
                 }
             }
