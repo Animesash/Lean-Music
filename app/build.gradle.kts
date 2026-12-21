@@ -57,6 +57,11 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // Firebase / play-services measurement jars are compiled with a newer
+        // Kotlin (metadata 2.4.0) than this project's compiler (2.0.21).
+        // Skip the binary metadata version gate — we don't call their Kotlin
+        // APIs directly, and this keeps every pinned version unchanged.
+        freeCompilerArgs += "-Xskip-metadata-version-check"
     }
     buildFeatures {
         compose = true
