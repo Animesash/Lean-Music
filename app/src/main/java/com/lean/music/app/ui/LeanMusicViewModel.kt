@@ -23,6 +23,7 @@ import com.lean.music.app.data.OnboardingPreferences
 import com.lean.music.app.data.Track
 import com.lean.music.app.data.toMediaItem
 import com.lean.music.app.playback.MusicService
+import com.google.firebase.analytics.FirebaseAnalytics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -170,8 +171,15 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
      */
     fun completeOnboarding() {
         viewModelScope.launch {
+            val firstCompletion = _onboardingCompleted.value != true
             onboarding.setCompleted()
             _onboardingCompleted.value = true
+            // Exactly one aggregated event per install, with no parameters —
+            // no user, device or library data attached.
+            if (firstCompletion) {
+                FirebaseAnalytics.getInstance(getApplication())
+                    .logEvent("onboarding_complete", null)
+            }
         }
     }
 

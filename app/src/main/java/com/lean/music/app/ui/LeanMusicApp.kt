@@ -15,11 +15,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.os.bundleOf
+import com.google.firebase.analytics.FirebaseAnalytics
 
 /**
  * Root of the UI. First launch shows the two onboarding screens (welcome →
@@ -31,6 +35,26 @@ fun LeanMusicApp(viewModel: LeanMusicViewModel) {
     val context = LocalContext.current
     val permissionState by viewModel.permissionState.collectAsState()
     val onboardingDone by viewModel.onboardingCompleted.collectAsState()
+    val playerOpen by viewModel.isFullPlayerOpen.collectAsState()
+
+    // Single aggregated screen_view with neutral names only (no user or
+    // library data). The transient "checking" states are not logged, and
+    // Firebase queues the event itself — nothing here touches the network
+    // or delays the UI.
+    val analytics = remember { FirebaseAnalytics.getInstance(context) }
+    val analyticsScreen = when {
+        onboardingDone == null -> null // flag still resolving: log nothing
+        onboardingDone == false -> "onboarding"
+        permissionState == PermissionUiState.Granted && playerOpen -> "player"
+        permissionState == PermissionUiState.Granted -> "library"
+        permissionState == PermissionUiState.Checking -> null
+        else -> "permissions"
+    }
+    LaunchedEffect(analyticsScreen) {
+        if (analyticsScreen != null) {
+            analytics.logEvent("screen_view", bundleOf("screen_name" to analyticsScreen))
+        }
+    }
 
     val audioPermission =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
