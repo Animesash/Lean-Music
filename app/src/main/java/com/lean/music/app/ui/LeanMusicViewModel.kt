@@ -89,6 +89,10 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
     private val _positionMs = MutableStateFlow(0L)
     val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
 
+    /** Whether the full-screen player overlay is currently shown. */
+    private val _isFullPlayerOpen = MutableStateFlow(false)
+    val isFullPlayerOpen: StateFlow<Boolean> = _isFullPlayerOpen.asStateFlow()
+
     /** One-shot messages (e.g. "file can't be played") shown as snackbars. */
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val events: SharedFlow<String> = _events.asSharedFlow()
@@ -357,6 +361,24 @@ class LeanMusicViewModel(application: Application) : AndroidViewModel(applicatio
         }
         mediaController.prepare()
         mediaController.play()
+    }
+
+    /** Seek inside the current track (full-screen player slider). */
+    fun seekTo(positionMs: Long) {
+        val mediaController = controller ?: return
+        mediaController.seekTo(positionMs.coerceAtLeast(0L))
+        // Reflect the jump immediately; the 500ms poll keeps in sync after.
+        _positionMs.value = positionMs.coerceAtLeast(0L)
+    }
+
+    /** Open / close the full-screen player overlay (state lives here so it
+     *  survives rotation and stays a single source of truth). */
+    fun openFullPlayer() {
+        _isFullPlayerOpen.value = true
+    }
+
+    fun closeFullPlayer() {
+        _isFullPlayerOpen.value = false
     }
 
     fun onPlayPause() {

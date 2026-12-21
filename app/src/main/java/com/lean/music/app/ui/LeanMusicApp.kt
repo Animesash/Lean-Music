@@ -65,7 +65,7 @@ fun LeanMusicApp(viewModel: LeanMusicViewModel) {
 
         // Onboarding done: Granted covers returning users and re-grants from
         // system Settings — the library opens immediately.
-        permissionState == PermissionUiState.Granted -> LibraryScreen(viewModel)
+        permissionState == PermissionUiState.Granted -> LibraryWithPlayer(viewModel)
 
         // Onboarding finished earlier but the permission is missing now
         // (revoked in Settings): the existing retry screen.
@@ -95,7 +95,26 @@ fun LeanMusicApp(viewModel: LeanMusicViewModel) {
                 }
             )
 
-            PermissionUiState.Granted -> LibraryScreen(viewModel)
+            PermissionUiState.Granted -> LibraryWithPlayer(viewModel)
+        }
+    }
+}
+
+/**
+ * The library with the full-screen player overlaid on top while it is open.
+ * Keeping the library composed underneath preserves its scroll position and
+ * makes closing the player a pure state flip — playback never restarts.
+ */
+@Composable
+private fun LibraryWithPlayer(viewModel: LeanMusicViewModel) {
+    val playerOpen by viewModel.isFullPlayerOpen.collectAsState()
+    Box(modifier = Modifier.fillMaxSize()) {
+        LibraryScreen(viewModel)
+        if (playerOpen) {
+            FullScreenPlayer(
+                viewModel = viewModel,
+                onClose = viewModel::closeFullPlayer,
+            )
         }
     }
 }

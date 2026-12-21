@@ -1,6 +1,7 @@
 package com.lean.music.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +50,7 @@ fun MiniPlayer(
     onPlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onOpenPlayer: () -> Unit,
 ) {
     val fraction = if (track.durationMs > 0) {
         (positionMs.toFloat() / track.durationMs.toFloat()).coerceIn(0f, 1f)
@@ -66,27 +70,37 @@ fun MiniPlayer(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AlbumThumb(track = track, isCurrent = false, size = 56.dp)
+                // Info area: artwork + two-line text open the full-screen
+                // player (the transport buttons stay outside this target).
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenPlayer),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AlbumThumb(track = track, isCurrent = false, size = 56.dp)
 
-                Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(12.dp))
 
-                // Weighted column: the ellipsized text ends before the
-                // controls, so long titles can never overlap the buttons.
-                Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
-                    Text(
-                        text = track.displayTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = track.displayArtist,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    // Weighted column: the ellipsized text ends before the
+                    // controls, so long titles can never overlap the buttons.
+                    Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+                        Text(
+                            text = track.displayTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = track.displayArtist,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
 
                 // Transport: muted outlined prev/next, accented play/pause.

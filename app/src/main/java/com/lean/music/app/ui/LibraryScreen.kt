@@ -77,6 +77,7 @@ fun LibraryScreen(viewModel: LeanMusicViewModel) {
                     onPlayPause = viewModel::onPlayPause,
                     onPrevious = viewModel::onPrevious,
                     onNext = viewModel::onNext,
+                    onOpenPlayer = viewModel::openFullPlayer,
                 )
             }
         },

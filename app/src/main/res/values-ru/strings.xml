@@ -34,6 +34,8 @@
     <string name="control_pause">Пауза</string>
     <string name="control_previous">Предыдущий трек</string>
     <string name="control_next">Следующий трек</string>
+    <string name="player_now_playing">СЕЙЧАС ИГРАЕТ</string>
+    <string name="player_collapse">Свернуть экран плеера</string>
 
     <!-- Онбординг при первом запуске (два экрана) -->
     <string name="onboarding_brand">Lean Music</string>
