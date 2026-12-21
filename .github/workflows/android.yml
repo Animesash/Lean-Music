@@ -105,10 +105,12 @@ jobs:
             # Mirror the failure cause into run annotations so it is visible
             # via the Actions API even when raw logs are not downloadable.
             {
+              # Kotlin compiler messages look like "e: file:///...:line:col ..." 
+              grep -E '^e: |^w: .*error' "$RUNNER_TEMP/gradle.log" || true
               grep -A12 "What went wrong" "$RUNNER_TEMP/gradle.log" || true
-              grep -i -E "FAILURE:|Caused by:|error:|FAILED|keystore|password|alias|signing" "$RUNNER_TEMP/gradle.log" || true
+              grep -i -E "FAILURE:|Caused by:|error:|FAILED|keystore|password|alias|signing|Could not (find|resolve)" "$RUNNER_TEMP/gradle.log" || true
               tail -n 8 "$RUNNER_TEMP/gradle.log"
-            } | sed 's/^[0-9]*[-:]//' | awk 'NF && !seen[$0]++' | head -n 35 |
+            } | sed 's/^[0-9]*[-:]//' | awk 'NF && !seen[$0]++' | head -n 45 |
             while IFS= read -r line; do
               line="${line//%/%25}"
               echo "::error title=Gradle build failed::${line}"
