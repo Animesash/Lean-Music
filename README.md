@@ -1,4 +1,8 @@
-# Lean Music
+<p align="center">
+  <img src="playstore/icon_512.png" alt="Логотип Lean Music" width="160">
+</p>
+
+<h1 align="center">Lean Music</h1>
 
 Lean Music — офлайн-плеер для музыки, которая лежит на вашем Android-устройстве.
 Приложение находит аудиофайлы через MediaStore (внутренняя память и SD-карта),
@@ -270,3 +274,13 @@ app/src/main/java/com/lean/music/app/
 .github/workflows/android.yml    # CI: подписанный release, теги → GitHub Release
 playstore/icon_512.png           # значок 512×512 для Play Console
 ```
+
+---
+
+<p align="center">
+  <img src="playstore/icon_512.png" alt="Логотип Lean Music" width="72">
+  <br>
+  <strong>Lean Music</strong>
+  <br>
+  <sub>Офлайн-плеер музыки для Android</sub>
+</p>
