@@ -17,7 +17,11 @@
 
 ## Скачать / Установка
 
-👉 **[Скачать последний релиз (APK)](https://github.com/Animesash/Lean-Music-arena-ai/releases/latest)**
+<p align="center">
+  <a href="https://github.com/Animesash/Lean-Music-arena-ai/releases/latest">
+    <img src="screenshots/badge-github.png" alt="Скачать с GitHub" width="240">
+  </a>
+</p>
 
 Все версии лежат на странице
 [Releases](https://github.com/Animesash/Lean-Music-arena-ai/releases):
