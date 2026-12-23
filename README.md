@@ -18,11 +18,10 @@
   удобного прослушивания музыки.
 </p>
 
-<p align="center">
-  <img src="screenshots/onboarding.png" alt="Экран приветствия" width="240">
-  &nbsp;&nbsp;
-  <img src="screenshots/library.png" alt="Список треков" width="240">
-</p>
+| Первый запуск | Библиотека |
+|:---:|:---:|
+| <img src="screenshots/onboarding.png" alt="Экран приветствия Lean Music" width="320"> | <img src="screenshots/library.png" alt="Список треков Lean Music" width="320"> |
+| Экран приветствия и запрос доступа | Список треков с мини-плеером |
 
 ## Скачать / Установка
 
