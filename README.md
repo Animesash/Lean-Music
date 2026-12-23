@@ -5,6 +5,15 @@
 <h1 align="center">Lean Music</h1>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.0.21">
+  <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4" alt="Jetpack Compose + Material 3">
+  <img src="https://img.shields.io/badge/Media3-1.4.1-28A8E9" alt="Media3 1.4.1">
+  <img src="https://img.shields.io/badge/version-0.1.0--alpha-orange" alt="Version 0.1.0-alpha">
+  <img src="https://img.shields.io/github/actions/workflow/status/Animesash/Lean-Music-arena-ai/android.yml?label=build&logo=github" alt="Build status">
+</p>
+
+<p align="center">
   Минималистичный офлайн-аудиоплеер для Android, созданный для быстрого и
   удобного прослушивания музыки.
 </p>
